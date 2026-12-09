@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c7c6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>우리 아이 상태 공유</title>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--tx:#16302b;--sub:#5f7570;--pri:#1c7c6e;--bd:#d8e3df;--warn:#f0b429;--warnbg:#fff6dc;--ask:#2f6fed;--askbg:#e6eeff;--school:#2f6fed;--academy:#8a4fd8;--home:#e8772e;--etc:#5f7570}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1917;--card:#182522;--tx:#e8f2ef;--sub:#93aaa4;--bd:#273835;--warnbg:#3a3112;--askbg:#16264a}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:16px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--tx);display:flex;justify-content:center;overflow:hidden}
+#app{width:100%;max-width:440px;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(min-width:600px){#app{border-left:1px solid var(--bd);border-right:1px solid var(--bd)}}
+header{flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0}
+header h1{font-size:19px}
+.gear{font-size:22px;padding:6px 10px;border-radius:12px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:6px 14px 6px;overflow-y:auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ask);outline-offset:2px}
+.card{flex:1 0 215px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-left:8px solid var(--bd);border-radius:16px;padding:12px}
+.card.stale{border-left-color:var(--warn);background:var(--warnbg)}
+.card.wait{border-left-color:var(--ask);background:var(--askbg)}
+.card.ok{border-left-color:var(--pri)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.name{font-weight:700;font-size:18px;text-align:left}
+.name small{font-size:12px;color:var(--sub);font-weight:400}
+.stat{font-size:24px;font-weight:800;line-height:1.3}
+.meta{font-size:13px;color:var(--sub)}
+.badge{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;background:var(--ask);color:#fff;margin-left:6px;vertical-align:middle;font-weight:600}
+.badge.w{background:var(--warn);color:#3a2a00}
+.badge.me{background:var(--pri)}
+.ask{flex:none;padding:8px 12px;border-radius:12px;background:var(--ask);color:#fff;font-weight:700;font-size:14px;min-height:44px}
+.ask[disabled]{opacity:.5;cursor:default}
+.notice{background:var(--ask);color:#fff;border-radius:12px;padding:8px 12px;margin-top:8px;font-weight:700;font-size:14px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(47,111,237,.25)}}
+@media(prefers-reduced-motion:reduce){.notice{animation:none}}
+.quick{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;min-height:64px}
+.q{border-radius:14px;color:#fff;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.q span{font-size:26px;line-height:1.2}
+.q:active{transform:scale(.96)}
+.etc{flex:none;display:flex;gap:8px;margin-top:8px}
+.etc input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;min-height:44px}
+.etc button{flex:none;padding:0 14px;border-radius:12px;background:var(--etc);color:#fff;font-weight:700;min-height:44px}
+.empty,.err{background:var(--card);border:1px dashed var(--pri);border-radius:16px;padding:18px;font-size:15px}
+.err{border-color:var(--warn)}
+.foot{flex:none;font-size:12px;color:var(--sub);padding:0 14px 8px;line-height:1.4}
+.info{border:1px dashed var(--pri);border-radius:12px;padding:12px;font-size:14px;color:var(--sub);margin-top:12px}
+.info b{color:var(--tx)}
+.code{font-size:22px;font-weight:800;letter-spacing:1px;color:var(--tx)}
+dialog{border:0;border-radius:20px;padding:18px;width:min(92vw,420px);max-height:88vh;background:var(--bg);color:var(--tx)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:17px;margin:16px 0 6px}
+dialog h2:first-of-type{margin-top:4px}
+label{display:flex;gap:10px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px}
+input[type=text],input[type=time],select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);min-height:48px}
+.kidrow{display:flex;gap:8px;margin-bottom:8px}
+.btn{padding:12px 16px;border-radius:12px;background:var(--pri);color:#fff;font-weight:700;min-height:48px}
+.btn.alt{background:transparent;border:2px solid var(--pri);color:var(--pri)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.guide li{margin-left:20px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0) + 12px);transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:99;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg" aria-label="설정"></dialog>
+<div id="toast" role="status"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,onSnapshot,serverTimestamp,deleteField,runTransaction} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDTiFbBy4HnrAhHEIg0xbDOpa64vR8GKzo",
+  authDomain:"whereau-8c338.firebaseapp.com",
+  projectId:"whereau-8c338",
+  storageBucket:"whereau-8c338.firebasestorage.app",
+  messagingSenderId:"62094236395",
+  appId:"1:62094236395:web:6f3ec24d54c0a733bbbcae"
+};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+
+/* ===== 상태 =====
+   서버(Firestore) 문서 하나가 한 가족: families/{가족코드}
+   kids 는 {아이id:{name,status,t,ask,by,ord}} 형태이고, 화면에서는 배열 S.kids 로 바꿔 씀.
+   t(보고 시각)와 ask(요청 시각)는 서버 시간이라 폰 시계가 달라도 순서가 맞아요. */
+let fam=localStorage.getItem('fam')||'';
+let me=sessionStorage.getItem('me')??localStorage.getItem('me')??'';   // 이 기기의 아이 (비어 있으면 보호자 기기)
+let S=null,ref=null,unsub=null,errMsg='',dlgKind='',schedBusy=false;
+const draft={};   // 입력 중인 기타 장소 (화면이 새로 그려져도 유지)
+const $=q=>document.querySelector(q);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ms=v=>v&&v.toMillis?v.toMillis():0;
+const pend=k=>k.ask>0&&k.ask>k.t;
+const kp=(id,f)=>'kids.'+id+'.'+f;
+const fmtCode=c=>c.slice(0,5)+'-'+c.slice(5);
+function conv(d){
+  const kids=Object.entries(d.kids||{}).map(([id,k])=>({id,name:k.name||'아이',status:k.status||null,t:ms(k.t),ask:ms(k.ask),by:k.by||'',ord:k.ord||0})).sort((a,b)=>a.ord-b.ord);
+  return{stale:d.stale||60,times:d.times||[],wk:!!d.wk,fired:d.fired||{},kids};
+}
+function ago(t){if(!t)return'';const m=Math.floor((Date.now()-t)/6e4);if(m<1)return'방금 전';if(m<60)return m+'분 전';const h=Math.floor(m/60);return h<24?h+'시간 전':Math.floor(h/24)+'일 전'}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',4000)}
+function ping(m){toast(m);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('우리 아이 상태 공유',{body:m})}catch(e){}}
+function setMe(v){me=v;sessionStorage.setItem('me',v);localStorage.setItem('me',v)}
+function setFam(c){fam=c;localStorage.setItem('fam',c)}
+function errText(e){const c=(e&&e.code)||'';
+  if(c==='permission-denied')return'데이터 보호 규칙이 아직 적용되지 않았어요. 3단계의 규칙을 붙여 넣고 "게시"를 눌러 주세요.';
+  if(c.startsWith('auth/'))return'익명 로그인이 꺼져 있어요. Firebase 콘솔 → Authentication → 로그인 방법에서 "익명"을 사용 설정해 주세요.';
+  return'연결하지 못했어요. 인터넷 연결을 확인해 주세요.'}
+
+/* ===== 연결 ===== */
+async function connect(){
+  if(unsub){unsub();unsub=null}
+  S=null;errMsg='';
+  if(!fam){render();openJoin();return}
+  render();
+  try{await signInAnonymously(auth)}catch(e){errMsg=errText(e);render();return}
+  ref=doc(db,'families',fam);
+  unsub=onSnapshot(ref,snap=>{
+    if(!snap.exists()){S=null;errMsg='가족 코드를 찾을 수 없어요. ⚙️에서 다른 가족으로 바꿔 주세요.';render();return}
+    errMsg='';
+    const old=S;S=conv(snap.data({serverTimestamps:'estimate'}));
+    if(old&&!snap.metadata.hasPendingWrites)notify(old,S);
+    render();
+    if($('#dlg').open&&dlgKind==='set'&&!(document.activeElement&&document.activeElement.closest('#dlg input')))openSet();
+    checkSched();
+  },e=>{errMsg=errText(e);if(!S)render();else toast(errMsg)});
+}
+function notify(o,n){
+  n.kids.forEach(k=>{const p=o.kids.find(x=>x.id===k.id);if(!p)return;
+    if(me===k.id&&k.ask>p.ask&&pend(k))ping(k.by==='auto'?'⏰ 정해진 보고 시간이에요':'📍 어디냐고 물었어요');
+    if(me===''&&k.t>p.t&&pend(p))ping('✅ '+k.name+': '+k.status)});
+}
+async function w(fields){try{await updateDoc(ref,fields)}catch(e){console.error(e);toast(errText(e))}}
+
+/* ===== 첫 화면: 아이 카드마다 상태 + 바로 보고 + 요청 ===== */
+const B=[['🏫','학교','--school'],['📚','학원','--academy'],['🏠','집','--home']];
+function render(){
+  const ae=document.activeElement,fid=ae&&ae.dataset&&ae.dataset.etc,pos=fid?ae.selectionStart:0;
+  let body;
+  if(!S){
+    body=errMsg?`<div class="err">${esc(errMsg)}</div>`:fam?`<div class="empty">연결하는 중이에요…</div>`:`<div class="empty">가족을 연결해 주세요.</div>`;
+  }else if(!S.kids.length){
+    body=`<div class="empty"><p>등록된 아이가 없어요. ⚙️ 설정에서 추가해 주세요.</p></div>`;
+  }else{
+    body=S.kids.map(k=>{
+      const wt=pend(k),st=k.t&&Date.now()-k.t>S.stale*6e4,mine=k.id===me;
+      const cls=wt?'wait':!k.t?'':st?'stale':'ok';
+      return`<section class="card ${cls}"><div class="top"><div>
+<button class="name" data-a="rename" data-v="${k.id}" aria-label="${esc(k.name)} 이름 바꾸기">${esc(k.name)} <small>✏️</small></button>${mine?'<span class="badge me">내 카드</span>':''}${st&&!wt?`<span class="badge w">${S.stale}분 넘게 소식 없음</span>`:''}
+<div class="stat">${k.t?esc(k.status):'아직 보고 전'}</div>
+<div class="meta">${k.t?ago(k.t):'아래 버튼을 눌러 알려 주세요'}</div></div>
+<button class="ask" data-a="ask" data-v="${k.id}" ${wt?'disabled':''}>${wt?'⏳ 응답 대기 중':'📍 지금 어디야?'}</button></div>
+${wt?`<div class="notice">${mine?(k.by==='auto'?'⏰ 보고 시간이에요! 지금 있는 곳을 눌러 주세요':'📍 어디냐고 물었어요! 지금 있는 곳을 눌러 주세요'):(k.by==='auto'?'⏰ 정기 보고를 기다리고 있어요':'아이의 답을 기다리고 있어요')}</div>`:''}
+<div class="quick">${B.map(b=>`<button class="q" style="background:var(${b[2]})" data-a="st" data-id="${k.id}" data-v="${b[1]}" aria-label="${esc(k.name)} ${b[1]}으로 보고"><span>${b[0]}</span>${b[1]}</button>`).join('')}</div>
+<div class="etc"><input type="text" data-etc="${k.id}" value="${esc(draft[k.id]||'')}" placeholder="✏️ 기타 장소를 바로 입력" maxlength="20" enterkeyhint="send" aria-label="${esc(k.name)} 기타 장소"><button data-a="etcgo" data-id="${k.id}" aria-label="${esc(k.name)} 기타 장소 보내기">보내기</button></div></section>`}).join('');
+  }
+  const sched=S?`⏰ 정기 보고: ${S.times.length?S.times.slice().sort().join(', ')+(S.wk?' (평일만)':' (매일)'):'설정 안 됨 (⚙️에서 추가)'} · `:'';
+  $('#app').innerHTML=`<header><h1>👨‍👩‍👧 우리 아이 상태</h1><button class="gear" data-a="set" aria-label="설정">⚙️</button></header>
+<main>${body}</main>
+<p class="foot">${sched}공유되는 정보는 상태와 시각뿐이에요${S?' · 가족 코드로 연결됨':''}</p>`;
+  if(fid){const n=document.querySelector('[data-etc="'+fid+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+}
+
+/* ===== 가족 연결 창 / 설정 창 ===== */
+function openJoin(){
+  dlgKind='join';const d=$('#dlg');
+  d.innerHTML=`<h2>가족 연결하기</h2><div class="info" style="margin-top:0">처음이면 <b>새 가족 만들기</b>를 누르세요. 이미 다른 폰에서 만들었다면 그 폰의 ⚙️ 설정에 보이는 <b>가족 코드</b>를 아래에 입력하세요.</div>
+<div class="row"><button class="btn" data-a="newfam" style="width:100%">✨ 새 가족 만들기</button></div>
+<h2>가족 코드로 연결</h2><div class="kidrow"><input type="text" id="joincode" placeholder="예: ab3k9-xqm2p" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="가족 코드"><button class="btn" data-a="join">연결</button></div>
+${fam?'<div class="row"><button class="btn alt" data-a="close" style="width:100%">취소</button></div>':''}`;
+  if(!d.open)d.showModal();
+}
+function openSet(){
+  if(!S)return;
+  dlgKind='set';const d=$('#dlg');
+  d.innerHTML=`<h2>아이 관리</h2>${S.kids.map(k=>`<div class="kidrow"><input type="text" data-kid="${k.id}" value="${esc(k.name)}" aria-label="아이 이름" maxlength="12"><button class="btn alt" data-a="del" data-v="${k.id}" aria-label="${esc(k.name)} 삭제">삭제</button></div>`).join('')}
+<div class="row" style="margin-top:0"><button class="btn" data-a="add">+ 아이 추가</button></div>
+<h2>이 기기는 누구 거예요?</h2><select id="me"><option value="">보호자 기기</option>${S.kids.map(k=>`<option value="${k.id}" ${me===k.id?'selected':''}>${esc(k.name)}의 기기</option>`).join('')}</select>
+<h2>⏰ 정기 보고 시간</h2>${S.times.slice().sort().map(t=>`<div class="kidrow"><input type="time" data-time="${t}" value="${t}" aria-label="보고 시간"><button class="btn alt" data-a="deltime" data-v="${t}" aria-label="${t} 삭제">삭제</button></div>`).join('')}<div class="row" style="margin:0 0 6px"><button class="btn" data-a="addtime">+ 시간 추가</button></div><label><input type="checkbox" id="wk" ${S.wk?'checked':''}> 평일에만 (월~금)</label>
+<div class="info">이 시간이 되면 아이에게 보고 알림이 가요. 그 전 10분 안에 이미 보고했다면 다시 묻지 않아요. 앱이 열려 있는 폰에서 알려 줘요.</div>
+<h2>소식이 없으면 노란색으로 표시</h2><select id="stale">${[30,60,120,180].map(v=>`<option value="${v}" ${S.stale==v?'selected':''}>${v}분</option>`).join('')}</select>
+<h2>가족 코드</h2><div class="info"><span class="code">${esc(fmtCode(fam))}</span><br>다른 폰에서 앱을 열고 이 코드를 입력하면 같은 가족으로 연결돼요. 코드를 아는 사람은 누구나 볼 수 있으니 가족에게만 알려 주세요.</div>
+<div class="row"><button class="btn alt" data-a="copy">📋 코드 복사</button><button class="btn alt" data-a="switch">다른 가족으로 바꾸기</button></div>
+<div class="row">${window.Notification&&Notification.permission!=='granted'?'<button class="btn alt" data-a="perm">🔔 알림 허용하기</button>':''}</div>
+<div class="info"><b>휴대폰에 앱처럼 설치하기</b><ul class="guide"><li>안드로이드(크롬): 메뉴 → 홈 화면에 추가 / 앱 설치</li><li>아이폰(사파리): 공유 버튼 → 홈 화면에 추가 (설치해야 알림을 받을 수 있어요)</li></ul></div>
+<div class="row"><button class="btn" data-a="close" style="width:100%">닫기</button></div>`;
+  if(!d.open)d.showModal();
+}
+$('#dlg').addEventListener('close',()=>{dlgKind=''});
+$('#dlg').addEventListener('cancel',e=>{if(dlgKind==='join'&&!fam)e.preventDefault()});
+
+/* ===== 동작 ===== */
+function genCode(){const A='abcdefghjkmnpqrstuvwxyz23456789';return[...crypto.getRandomValues(new Uint8Array(10))].map(x=>A[x%A.length]).join('')}
+async function newFam(){
+  try{
+    await signInAnonymously(auth);
+    const c=genCode();
+    await setDoc(doc(db,'families',c),{stale:60,times:[],wk:false,fired:{},kids:{
+      k1:{name:'첫째',status:null,t:null,ask:null,by:'',ord:1},
+      k2:{name:'둘째',status:null,t:null,ask:null,by:'',ord:2}}});
+    setFam(c);$('#dlg').close();await connect();openSet();
+  }catch(e){console.error(e);toast(errText(e))}
+}
+async function join(){
+  const c=($('#joincode').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(c.length<8)return toast('코드를 정확히 입력해 주세요');
+  try{
+    await signInAnonymously(auth);
+    const s=await getDoc(doc(db,'families',c));
+    if(!s.exists())return toast('없는 코드예요. 다시 확인해 주세요');
+    setFam(c);$('#dlg').close();await connect();openSet();
+  }catch(e){console.error(e);toast(errText(e))}
+}
+function report(id,v){w({[kp(id,'status')]:v,[kp(id,'t')]:serverTimestamp()});const k=S&&S.kids.find(x=>x.id===id);toast('✅ '+(k?k.name+': ':'')+v)}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='st')report(b.dataset.id,v);
+  else if(a==='etcgo'){const i=document.querySelector('[data-etc="'+b.dataset.id+'"]');const t=((i&&i.value)||'').trim();if(!t)return toast('어디인지 먼저 적어 주세요');delete draft[b.dataset.id];report(b.dataset.id,t)}
+  else if(a==='ask'){const k=S.kids.find(x=>x.id===v);w({[kp(v,'ask')]:serverTimestamp(),[kp(v,'by')]:'parent'});toast('📍 '+k.name+'에게 물어봤어요')}
+  else if(a==='rename'){const k=S.kids.find(x=>x.id===v);const n=(prompt('이름을 입력하세요',k.name)||'').trim();if(n)w({[kp(v,'name')]:n})}
+  else if(a==='set')S?openSet():(fam?null:openJoin());
+  else if(a==='close')$('#dlg').close();
+  else if(a==='newfam')newFam();
+  else if(a==='join')join();
+  else if(a==='add'){const id='k'+Date.now().toString(36);w({['kids.'+id]:{name:'아이'+(S.kids.length+1),status:null,t:null,ask:null,by:'',ord:Date.now()}})}
+  else if(a==='del'){const k=S.kids.find(x=>x.id===v);if(k&&confirm(k.name+'을(를) 삭제할까요?')){if(me===v)setMe('');w({['kids.'+v]:deleteField()})}}
+  else if(a==='addtime'){const c=['15:00','17:00','18:00','12:00','16:00'].find(x=>!S.times.includes(x));if(!c)return toast('시간을 직접 바꿔서 쓰세요');w({times:[...S.times,c]})}
+  else if(a==='deltime')w({times:S.times.filter(x=>x!==v)});
+  else if(a==='copy'){try{await navigator.clipboard.writeText(fmtCode(fam));toast('가족 코드를 복사했어요')}catch(e){toast('복사하지 못했어요. 코드를 직접 적어 주세요')}}
+  else if(a==='switch'){if(confirm('이 폰의 연결을 끊고 다른 가족 코드로 바꿀까요? (기존 가족 데이터는 지워지지 않아요)')){localStorage.removeItem('fam');setFam('');setMe('');$('#dlg').close();connect()}}
+  else if(a==='perm'){try{await Notification.requestPermission()}catch(e){}openSet()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!S)return;
+  if(t.dataset.kid){const n=t.value.trim();if(n)w({[kp(t.dataset.kid,'name')]:n})}
+  else if(t.dataset.time){const o=t.dataset.time;w({times:[...new Set(S.times.map(x=>x===o?(t.value||o):x))]})}
+  else if(t.id==='wk')w({wk:t.checked});
+  else if(t.id==='stale')w({stale:+t.value});
+  else if(t.id==='me'){setMe(t.value);render()}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.etc)draft[t.dataset.etc]=t.value});
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(e.key!=='Enter'||e.isComposing)return;
+  if(t.dataset&&t.dataset.etc){e.preventDefault();const v=t.value.trim();if(!v)return toast('어디인지 먼저 적어 주세요');delete draft[t.dataset.etc];report(t.dataset.etc,v)}
+  else if(t.id==='joincode'){e.preventDefault();join()}
+});
+setInterval(()=>{const a=document.activeElement;if(!$('#dlg').open&&!(a&&a.dataset&&a.dataset.etc))render()},30000);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ===== 정기 보고: 정해진 시간이 되면 아이에게 보고 요청 (앱이 열려 있는 폰이 처리) ===== */
+const pad=n=>String(n).padStart(2,'0');
+async function checkSched(){
+  if(!S||!ref||schedBusy)return;
+  const now=new Date(),nt=now.getTime();
+  const day='d'+now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate());
+  const key=t=>day+'_'+t.replace(':','');
+  const slotOf=t=>{const h=t.split(':').map(Number);return new Date(now.getFullYear(),now.getMonth(),now.getDate(),h[0],h[1]).getTime()};
+  const weekend=now.getDay()===0||now.getDay()===6;
+  const due=(S.wk&&weekend)?[]:S.times.filter(t=>!S.fired[key(t)]&&nt>=slotOf(t));
+  const old=Object.keys(S.fired).filter(k=>!k.startsWith(day));
+  if(!due.length&&!old.length)return;
+  schedBusy=true;
+  try{
+    await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);if(!snap.exists())return;
+      const d=conv(snap.data());const up={};
+      old.forEach(k=>{up['fired.'+k]=deleteField()});
+      due.forEach(t=>{const kk=key(t);if(d.fired[kk])return;
+        up['fired.'+kk]=true;
+        const slot=slotOf(t);
+        if(nt-slot>30*6e4)return;                       // 너무 늦게 열었으면 조용히 건너뜀
+        d.kids.forEach(k=>{if(k.t>=slot-10*6e4)return;  // 직전 10분 안에 보고했으면 묻지 않음
+          up[kp(k.id,'ask')]=serverTimestamp();up[kp(k.id,'by')]='auto'});
+      });
+      if(Object.keys(up).length)tx.update(ref,up);
+    });
+  }catch(e){console.error(e)}
+  schedBusy=false;
+}
+setInterval(checkSched,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSched()});
+connect();
+</script>
+</body>
+</html>
